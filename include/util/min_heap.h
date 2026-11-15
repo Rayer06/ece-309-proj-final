@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <iostream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -37,13 +38,17 @@ public:
         // Clue: compare with less_(a, b), never a < b. Some element types
         // (e.g. the provided memory_store.cpp's Scored struct) have no
         // operator<, and a min-heap of std::greater must still work.
-        (void)value;
+        data_.push_back(value);
+        std::size_t lastIndex = data_.size() - 1;
+        sift_up(lastIndex);
     }
 
     // The smallest element. Throws std::out_of_range if empty. O(1).
     const T& top() const {
-        // TODO
-        throw std::out_of_range("MinHeap::top not implemented");
+        if (data_.empty()) {
+            throw std::out_of_range("No top element (empty MinHeap)");
+        }
+        return data_.at(0);
     }
 
     // Removes and returns the smallest element. Throws std::out_of_range if
@@ -55,7 +60,19 @@ public:
         // element" to move: just take it and pop_back().
         // Clue: T result = std::move(data_[0]); then move the last element
         // into slot 0 (moving avoids copying big strings).
-        throw std::out_of_range("MinHeap::pop not implemented");
+        if (data_.empty()) {
+            throw std::out_of_range("No element to pop (empty MinHeap)");
+        }
+        T root = std::move(data_.at(0));
+        if (data_.size() == 1) {
+            data_.pop_back();
+            return root;
+        }
+        T lastElement = data_.at(data_.size()-1);
+        data_.at(0) = std::move(lastElement);
+        data_.pop_back();
+        sift_down(0);
+        return root;
     }
 
     std::size_t size() const noexcept { return data_.size(); }
@@ -74,6 +91,40 @@ private:
 
     std::vector<T> data_;
     Less           less_;
+
+    void sift_up(std::size_t i) {
+        while (i > 0) {
+            std::size_t parentIndex = (i-1)/2;
+            if (less_(data_.at(i), data_.at(parentIndex))) {
+                std::swap(data_.at(parentIndex), data_.at(i));
+                i = parentIndex;
+            } else {
+                return;
+            }
+        }
+    }
+
+    void sift_down(std::size_t i) {
+        T node = data_.at(i);
+        std::size_t child_index = i*2 + 1;
+        while (child_index < data_.size()) {
+            T min_val = node;
+            std::size_t min_index = -1;
+            for (std::size_t j=child_index; j<child_index+2 && j<data_.size(); j++) {
+                if (less_(data_.at(j), min_val)) {
+                    min_val = data_.at(j);
+                    min_index = j;
+                }
+            }
+            if (!less_(min_val,node) && !less_(node, min_val)) { // are they equal
+                return;
+            }
+            std::swap(data_.at(min_index), data_.at(i));
+            i = min_index;
+            child_index = 2*i+1;
+
+        }
+    }
 };
 
 // Returns the k LARGEST items of `items` (by `less`), largest first.
@@ -98,8 +149,21 @@ std::vector<T> top_k(const std::vector<T>& items, std::size_t k, Less less = Les
     //    heap.top() < item.  Read less(a, b) as "a is WORSE than b": the heap
     //    keeps the k best items with the worst of them on top.
     //  * std::reverse (from <algorithm>) flips a vector.
-    (void)items;
-    (void)k;
-    (void)less;
-    return {};
+    if (k == 0) {return {};}
+    MinHeap<T, Less> heap(less);
+    for (T item : items) {
+        if (heap.size() < k) {
+            heap.push(item);
+        } else if (less(heap.top(), item)) {
+            heap.pop();
+            heap.push(item);
+        }
+    }
+    std::vector<T> values;
+    while (!heap.empty()) {
+        T value = heap.pop();
+        values.push_back(value);
+    }
+    std::reverse(values.begin(), values.end());
+    return values;
 }
