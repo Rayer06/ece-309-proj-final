@@ -22,7 +22,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
-#include <iostream>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -34,7 +33,6 @@ public:
 
     // Adds value. O(log n).
     void push(T value) {
-        // TODO: append to data_, then sift the new element up.
         // Clue: compare with less_(a, b), never a < b. Some element types
         // (e.g. the provided memory_store.cpp's Scored struct) have no
         // operator<, and a min-heap of std::greater must still work.
@@ -54,7 +52,7 @@ public:
     // Removes and returns the smallest element. Throws std::out_of_range if
     // empty. O(log n).
     T pop() {
-        // TODO: save the root, move the last element to the root, shrink,
+        // save the root, move the last element to the root, shrink,
         // sift down, return the saved root.
         // Clue: check empty() first. With one element, there is no "last
         // element" to move: just take it and pop_back().
@@ -135,7 +133,7 @@ private:
 // space. Items that compare equal may come out in any order.
 template <typename T, typename Less = std::less<T>>
 std::vector<T> top_k(const std::vector<T>& items, std::size_t k, Less less = Less()) {
-    // TODO: keep a MinHeap<T, Less> of at most k items. For each item: if
+    // keep a MinHeap<T, Less> of at most k items. For each item: if
     // the heap has fewer than k items, push it; otherwise, if the heap's top
     // is less than the item, pop the top and push the item. At the end, pop
     // everything (smallest first) and return it reversed.

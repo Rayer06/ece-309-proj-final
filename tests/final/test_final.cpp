@@ -193,4 +193,26 @@ TEST(index_ranking_and_ties) {
 // Your tests (at least 12 more). Spec §8 lists what they must cover.
 // =========================================================================
 
+TEST(heap_pop_on_empty_throws) {
+    MinHeap<int> h;
+    CHECK_THROWS(h.pop(), std::out_of_range);
+    CHECK_THROWS(h.top(), std::out_of_range);
+}
+
+TEST(heap_top_k) {
+    std::vector<int> v = {5, 1, 9, 3, 7};
+    CHECK_EQ(top_k(v, 0), (std::vector<int>{}));
+    CHECK_EQ(top_k(v, 2), (std::vector<int>{9, 7}));
+    CHECK_EQ(top_k(v, 6), (std::vector<int>{9, 7, 5, 3, 1}));
+}
+
+TEST(heap_sort) {
+    std::vector<int> v;
+    for (unsigned long i = 0; i < 100000; i++) {
+        v.push_back(std::rand());
+    }
+    top_k(v, 10);
+    std::sort(v.begin(), v.end());
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
