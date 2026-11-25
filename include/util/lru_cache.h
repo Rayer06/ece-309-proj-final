@@ -114,7 +114,7 @@ public:
         // TODO
         auto it = map_.find(key);
         if (it != map_.end()) {
-            Node* victim = it;
+            Node* victim = map_.at(key);
             unlink(victim);
             map_.erase(victim->key);
             delete victim;
@@ -189,6 +189,7 @@ private:
             tail_ = n;
         } else {
             n->next = head_;
+            n->prev = nullptr;
             head_->prev = n;
             head_ = n;
         }
