@@ -83,4 +83,11 @@ private:
 
     Node*       root_ = nullptr;
     std::size_t count_ = 0;
+
+    static void destroy(Node* n);
+    static std::size_t height_of(const Node* n);
+    static void in_order(const Node* n, const std::function<void(const MemoryRecord&)>& fn);
+    bool remove_case_1(Node* node, Node* parent);
+    bool remove_case_2(Node* node, Node* parent);
+    bool remove_case_3(Node* node, Node* parent);
 };

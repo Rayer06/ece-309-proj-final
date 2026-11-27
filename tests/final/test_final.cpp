@@ -43,6 +43,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <iostream>
+#include <random>
 
 // =========================================================================
 // Memory — 4 examples
@@ -291,6 +293,76 @@ TEST(lru_erase) {
     CHECK_EQ(c.stats().evictions, std::size_t{0});
     CHECK_EQ(c.stats().hits, std::size_t{0});
     CHECK_EQ(c.stats().misses, std::size_t{0});
+}
+
+TEST(bst_remove_leaf_and_one_child) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    REQUIRE(t.remove(60));
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order([&](const MemoryRecord& r) { ids.push_back(r.id); });
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{30, 50, 70, 80}));
+    CHECK(t.find(60) == nullptr);
+    REQUIRE(t.find(80) != nullptr);
+    CHECK_EQ(t.find(80)->text, std::string("m80"));
+    CHECK_EQ(t.size(), std::size_t{4});
+    REQUIRE(t.remove(70));
+    ids.clear();
+    t.for_each_in_order([&](const MemoryRecord& r) {ids.push_back(r.id);});
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{30, 50, 80}));
+    CHECK(t.find(70) == nullptr);
+    REQUIRE(t.find(80) != nullptr);
+    CHECK_EQ(t.find(80)->text, std::string("m80"));
+    CHECK_EQ(t.size(), std::size_t{3});
+}
+
+TEST(bst_duplicate_insert_rejects) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 30, 70, 60, 80}) REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    MemoryRecord m = {70, "m4"};
+    CHECK(!t.insert(m));
+    CHECK_EQ(t.size(), std::size_t{5});
+}
+
+TEST(bst_in_order_sort) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 40, 70, 30, 47, 65, 80, 10}) {
+        REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    }
+    std::vector<std::uint64_t> ids;
+    t.for_each_in_order([&](const MemoryRecord& r) {ids.push_back(r.id);});
+    CHECK_EQ(ids, (std::vector<std::uint64_t>{10, 30, 40, 47, 50, 65, 70, 80}));
+}
+
+TEST(bst_height) {
+    MemoryIndex t;
+    for (std::uint64_t id : {50, 47, 43, 48, 49, 65}) {
+        REQUIRE(t.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    }
+    CHECK_EQ(t.height(), std::size_t{4});
+}
+
+TEST(bst_1000_height_in_order_and_random) {
+    MemoryIndex t1;
+    for (std::uint64_t id = 1; id <= 1000; id++) {
+        REQUIRE(t1.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    }
+    std::cout << "1000 items inserted in order: height = " << t1.height() << std::endl;
+
+    MemoryIndex t2;
+    std::vector<std::uint64_t> ids;
+    for (std::uint64_t id = 1; id <= 1000; id++) {
+        ids.push_back(id);
+    }
+
+    std::random_device rd;
+    std::mt19937 g(rd());
+
+    std::shuffle(ids.begin(), ids.end(), g);
+    for (std::uint64_t id : ids) {
+        REQUIRE(t2.insert(MemoryRecord{id, "m" + std::to_string(id)}));
+    }
+    std::cout << "1000 items inserted randomly: height = " << t2.height() << std::endl;
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
