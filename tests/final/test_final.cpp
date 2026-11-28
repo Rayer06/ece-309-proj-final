@@ -365,4 +365,20 @@ TEST(bst_1000_height_in_order_and_random) {
     std::cout << "1000 items inserted randomly: height = " << t2.height() << std::endl;
 }
 
+TEST(ctx_protected_items_survive) {
+    std::vector<ContextItem> items{
+            {Role::System, 10, false},     // 0  protected
+            {Role::User, 10, false},       // 1  dropped 5th
+            {Role::Assistant, 10, false},  // 2  dropped 3rd (oldest assistant)
+            {Role::Tool, 10, false},       // 3  dropped 1st
+            {Role::Assistant, 10, false},  // 4  dropped 4th
+            {Role::Tool, 10, false},       // 5  dropped 2nd
+            {Role::User, 10, false},       // 6  recent: protected
+            {Role::Assistant, 10, false}}; // 7  recent: protected
+    ContextPlan p = select_context(items, 20, 2);
+    CHECK_EQ(p.keep, (std::vector<std::size_t>{0, 6, 7})); // protected items must not be dropped
+    CHECK_EQ(p.total_tokens, std::size_t{30});
+    CHECK(p.over_budget); // 30 > 20, so we are over budged
+}
+
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

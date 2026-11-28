@@ -20,6 +20,52 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
     //    collect the indices still marked true, in ascending order.
     //  * total_tokens is the sum of the KEPT items; over_budget is
     //    total_tokens > budget.
+
+    std::size_t totalTokens = 0;
+    for (const ContextItem c : items) { // sum all tokens
+        totalTokens += c.tokens;
+    }
+
+    if (totalTokens > budget) { // too big
+        std::size_t lastKeepRecentItems; // index of start of last keep_recent items
+        std::vector<bool> keep(items.size(), true); // whether to keep element
+        MinHeap<std::pair<int, std::size_t>> heap;
+        if (keep_recent >= items.size()) {lastKeepRecentItems = 0;}
+        else {lastKeepRecentItems = items.size() - keep_recent;}
+        for (std::size_t i = 0; i < lastKeepRecentItems; i++) {
+            ContextItem c = items.at(i);
+            if (drop_rank(c.role) < 3) {
+                if (!c.pinned) {
+                    heap.push({drop_rank(c.role), i});
+                }
+            }
+        }
+        while (totalTokens > budget && !heap.empty()) {
+
+            std::pair<int, std::size_t> s = heap.pop(); // remove from heap
+            totalTokens -= items.at(s.second).tokens;
+            keep.at(s.second) = false; // set it to false
+        }
+
+        std::vector<std::size_t> indices;
+        ContextPlan cp;
+        totalTokens = 0;
+        for (std::size_t i = 0; i < items.size(); i++) {
+            if (keep.at(i)) {
+                indices.push_back(i);
+                totalTokens += items.at(i).tokens;
+            }
+
+        }
+        cp.total_tokens = totalTokens;
+        cp.keep = indices;
+        if (totalTokens > budget) {
+            cp.over_budget = true;
+        }
+        return cp;
+    }
+
+
     (void)items;
     (void)budget;
     (void)keep_recent;
