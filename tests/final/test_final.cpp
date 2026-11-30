@@ -378,7 +378,59 @@ TEST(ctx_protected_items_survive) {
     ContextPlan p = select_context(items, 20, 2);
     CHECK_EQ(p.keep, (std::vector<std::size_t>{0, 6, 7})); // protected items must not be dropped
     CHECK_EQ(p.total_tokens, std::size_t{30});
-    CHECK(p.over_budget); // 30 > 20, so we are over budged
+    CHECK(p.over_budget); // 30 > 20, so we are over budget
+}
+
+TEST(pol_allowlist_policy_cases) {
+    std::vector<std::string> prog = {"ls", "python3", "git"};
+    AllowlistPolicy ap(prog);
+    CommandRequest req1 = {"python3", {}, ""};
+    CommandRequest req2 = {"python", {}, ""};
+    CommandRequest req3 = {"rm", {"-rf", "/"}, ""};
+    CHECK(ap.evaluate(req1).kind == Decision::Kind::Allow);
+    CHECK(ap.evaluate(req2).kind == Decision::Kind::Deny);
+    CHECK(ap.evaluate(req3).kind == Decision::Kind::Deny);
+}
+
+TEST(pol_argument_pattern_policy_cases) {
+    std::vector<std::string> patterns = {";", "rm -rf"};
+    ArgumentPatternPolicy app(patterns);
+    CommandRequest req1 = {"cat", {"a"}, ""};
+    CommandRequest req2 = {"rm", {"b"}, ""};
+    CommandRequest req3 = {"cat", {"a;", "rm", "b"}, ""};
+    CommandRequest req4 = {"rm", {"-rf", "/"}, ""};
+    CHECK(app.evaluate(req1).kind == Decision::Kind::Allow);
+    CHECK(app.evaluate(req2).kind == Decision::Kind::Allow);
+    CHECK(app.evaluate(req3).kind == Decision::Kind::Deny);
+    CHECK(app.evaluate(req4).kind == Decision::Kind::Deny);
+}
+
+TEST(pol_confirm_policy_cases) {
+    std::vector<std::string> askList = {"ls", "python3", "git"};
+    ConfirmPolicy cp(askList);
+    CommandRequest req1 = {"python3", {}, ""};
+    CommandRequest req2 = {"python", {}, ""};
+    CommandRequest req3 = {"rm", {"-rf", "/"}, ""};
+    CHECK(cp.evaluate(req1).kind == Decision::Kind::Ask);
+    CHECK(cp.evaluate(req2).kind == Decision::Kind::Allow);
+    CHECK(cp.evaluate(req3).kind == Decision::Kind::Allow);
+}
+
+TEST(pol_pol_nested_chain) {
+    auto ok = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok");
+    auto ask1 = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask1");
+    auto ask2 = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask2");
+    PolicyChain p;
+    auto nested = std::make_unique<PolicyChain>();
+    REQUIRE(nested->add(std::move(ask1)));
+    REQUIRE(nested->add(std::move(ask2)));
+    REQUIRE(p.add(std::move(nested)));
+    REQUIRE(p.add(std::move(ok)));
+    CommandRequest req;
+    req.program = "git";
+    Decision d = p.evaluate(req);
+    CHECK(d.kind == Decision::Kind::Ask);
+    CHECK_EQ(d.policy, std::string("ask1"));
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
