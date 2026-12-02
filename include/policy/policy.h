@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <algorithm>
 
 // One command the model wants to run, e.g. {"git", {"status"}}.
 struct CommandRequest {

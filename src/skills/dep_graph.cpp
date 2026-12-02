@@ -2,37 +2,52 @@
 
 #include "skills/dep_graph.h"
 
+#include <algorithm>
+
 bool DepGraph::add_node(const std::string& name) {
     // TODO
-    (void)name;
-    return false;
+    if (requires_.find(name) != requires_.end()) { // it already exists
+        return false;
+    }
+    // insert node mapped to empty vector (no dependencies yet)
+    requires_.insert(std::pair<std::string, std::vector<std::string>>(name, {}));
+    required_by_.insert(std::pair<std::string, std::vector<std::string>>(name, {}));
+    vertex_list_.push_back(name);
+    return true;
 }
 
 bool DepGraph::add_edge(const std::string& from, const std::string& to) {
-    // TODO
-    (void)from;
-    (void)to;
-    return false;
+    if (requires_.find(from) == requires_.end()) { // no such node found
+        return false;
+    }
+    // search through the adjacency list of <from> node for existing edge to <to>
+    for (std::string& r : requires_.at(from)) {
+        if (r == to) {return false;} // existing edge found
+    }
+    requires_.at(from).push_back(to); // append the edge to adjacency list
+    required_by_.at(from).push_back(to);
+    return true;
 }
 
 bool DepGraph::has_node(const std::string& name) const {
     // TODO
-    (void)name;
-    return false;
+    if (requires_.find(name) == requires_.end()) {
+        return false;
+    }
+    return true;
 }
 
 std::size_t DepGraph::node_count() const noexcept {
-    // TODO
-    return 0;
+    return requires_.size();
 }
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
     // TODO: return the stored list; for an unknown name return a reference
     // to an empty vector that outlives the call (e.g. a function-local
     // static const).
-    (void)name;
     static const std::vector<std::string> kNone;
-    return kNone;
+    if (requires_.find(name) == requires_.end()) {return kNone;}
+    return requires_.at(name);
 }
 
 bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
@@ -51,9 +66,18 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
     //  * Order of checks for each edge: missing node, then gray (cycle),
     //    then white (visit). Black: skip, that is not a cycle.
     //  * Separators are exactly " -> " (space, dash, greater-than, space).
-    (void)root;
-    (void)out;
-    *error = "not implemented";
+    if (requires_.find(root) == requires_.end()) {
+        *error = "unknown: " + root;
+    }
+    std::vector<std::string> gray_nodes; // visited but not processed yet
+    std::unordered_map<std::string, Color> color;
+
+    // build the color mark list
+    for (const std::string& v : vertex_list_) {
+        color.insert(std::pair<std::string, Color>(v, Color::White));
+    }
+    dfs(root, color, gray_nodes, out, error);
+    if (error->empty()) {return true;}
     return false;
 }
 
@@ -69,4 +93,35 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     //    process one level (a vector) at a time.
     (void)name;
     return {};
+}
+
+bool DepGraph::dfs(const std::string &node, std::unordered_map<std::string, Color> &color,
+    std::vector<std::string> &path, std::vector<std::string> *out, std::string *error) const {
+    if (requires_.find(node) == requires_.end()) {
+        *error = "missing: " + node + " (required by " + path.back() + ")";
+        return false;
+    }
+    if (color.at(node) == Color::Gray) {
+        std::string cycle;
+        for (const std::string& n : path) {
+            cycle.append(n);
+            cycle.append(" -> ");
+        }
+        *error = "cycle: " + cycle + node;
+        return false;
+    }
+    if (color.at(node) == Color::White) {
+        color.at(node) = Color::Gray;
+        path.push_back(node);
+        for (const std::string& n : requires_.at(node)) {
+            dfs(n, color, path, out, error);
+        }
+        color.at(node) = Color::Black;
+        path.pop_back();
+        out->push_back(node);
+    }
+    if (color.at(node) == Color::Black) {
+        return true;
+    }
+    return false;
 }

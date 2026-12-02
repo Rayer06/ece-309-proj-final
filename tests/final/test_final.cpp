@@ -171,10 +171,12 @@ TEST(graph_order_and_cycle_message) {
     std::string error;
     REQUIRE(g.order_from("a", &order, &error));
     CHECK_EQ(order, (std::vector<std::string>{"d", "b", "c", "a"}));
+    std::cout << error << std::endl;
 
     g.add_edge("c", "a");   // now a -> c -> a is a cycle
     CHECK(!g.order_from("a", &order, &error));
     CHECK_EQ(error, std::string("cycle: a -> c -> a"));
+    std::cout << error << std::endl;
 }
 
 // Example 8 (index): rank by number of distinct query words; ties go to the

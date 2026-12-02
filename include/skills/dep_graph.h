@@ -67,6 +67,8 @@ public:
 private:
     // ===== YOUR REPRESENTATION GOES HERE =====
     // A suggested start (change it if you like):
+    enum class Color {White = 0, Gray = 1, Black = 2};
+    // adjacency list format
     std::unordered_map<std::string, std::vector<std::string>> requires_;     // node -> requirements
     std::unordered_map<std::string, std::vector<std::string>> required_by_;  // target -> nodes needing it
     // Clue: if you keep required_by_ for the BFS, add_edge must fill it too.
@@ -74,8 +76,10 @@ private:
     // not compile there ("discards qualifiers") - and it would insert a new
     // key anyway. Use requires_.find(name) and compare with requires_.end().
     // Clue: a recursive DFS helper needs a declaration here, e.g.
-    //   bool dfs(const std::string& node, std::unordered_map<std::string, int>& color,
-    //            std::vector<std::string>& path, std::vector<std::string>* out,
-    //            std::string* error) const;
+   bool dfs(const std::string& node, std::unordered_map<std::string, Color>& color,
+            std::vector<std::string>& path, std::vector<std::string>* out,
+            std::string* error) const;
     // (or write it as a free function in an anonymous namespace in the .cpp).
+
+    std::vector<std::string> vertex_list_; // list of vertices for DFS coloring
 };
