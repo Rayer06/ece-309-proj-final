@@ -418,7 +418,7 @@ TEST(pol_confirm_policy_cases) {
     CHECK(cp.evaluate(req3).kind == Decision::Kind::Allow);
 }
 
-TEST(pol_pol_nested_chain) {
+TEST(pol_nested_chain) {
     auto ok = std::make_unique<FixedPolicy>(Decision::Kind::Allow, "ok");
     auto ask1 = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask1");
     auto ask2 = std::make_unique<FixedPolicy>(Decision::Kind::Ask, "ask2");
@@ -433,6 +433,83 @@ TEST(pol_pol_nested_chain) {
     Decision d = p.evaluate(req);
     CHECK(d.kind == Decision::Kind::Ask);
     CHECK_EQ(d.policy, std::string("ask1"));
+}
+
+TEST(graph_chain) {
+    DepGraph g;
+    for (const char* n : {"a", "b", "c", "d"}) g.add_node(n);
+    // chain: a>b, b>c, c>d
+    g.add_edge("a", "b");
+    g.add_edge("b", "c");
+    g.add_edge("c", "d");
+    std::vector<std::string> order;
+    std::string error;
+    REQUIRE(g.order_from("a", &order, &error));
+    CHECK_EQ(order, (std::vector<std::string>{"d", "c", "b", "a"}));
+    std::cout << error << std::endl;
+}
+
+TEST(graph_self_loop) {
+    DepGraph g;
+    for (const char* n : {"a", "b", "c", "d"}) g.add_node(n);
+    // chain: a>b, b>c, c>d
+    g.add_edge("a", "b");
+    g.add_edge("b", "c");
+    g.add_edge("c", "d");
+    // a>a creates self loop
+    g.add_edge("a", "a");
+    std::vector<std::string> order;
+    std::string error;
+    CHECK(!g.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("cycle: a -> a"));
+}
+
+TEST(graph_missing_requirement_message) {
+    DepGraph g;
+    for (const char* n : {"a", "b", "c", "d"}) g.add_node(n);
+    // chain: a>b, b>c, c>d
+    g.add_edge("a", "b");
+    g.add_edge("b", "c");
+    g.add_edge("c", "d");
+    // d>none, node "none" does not exist
+    g.add_edge("d", "none");
+    std::vector<std::string> order;
+    std::string error;
+    CHECK(!g.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("missing: none (required by d)"));
+}
+
+TEST(graph_multiple_errors_returns_first_one) {
+    DepGraph g;
+    for (const char* n : {"a", "b", "c", "d"}) g.add_node(n);
+    // chain: a>b, b>c, c>d
+    g.add_edge("a", "b");
+    g.add_edge("b", "c");
+    g.add_edge("c", "d");
+    // self loop in a
+    g.add_edge("a", "a");
+    // missing requirement
+    g.add_edge("d", "none");
+    // larger loop back to a
+    g.add_edge("c", "a");
+    std::vector<std::string> order;
+    std::string error;
+    CHECK(!g.order_from("a", &order, &error));
+    CHECK_EQ(error, std::string("cycle: a -> a")); // the first problem is the self loop
+}
+
+TEST(graph_dependents_in_order) {
+    DepGraph g;
+    for (const char* n : {"a", "b", "c", "d", "e", "f", "g"}) g.add_node(n);
+    g.add_edge("a", "b");
+    g.add_edge("b", "g");
+    g.add_edge("g", "b");
+    g.add_edge("b", "c");
+    g.add_edge("c", "a");
+    g.add_edge("b", "d");
+    g.add_edge("d", "f");
+    g.add_edge("d", "e");
+    CHECK_EQ(g.dependents("e"), std::vector<std::string>({"d", "b", "a", "g", "c"}));
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }

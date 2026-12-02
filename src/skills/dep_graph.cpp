@@ -3,6 +3,8 @@
 #include "skills/dep_graph.h"
 
 #include <algorithm>
+#include <queue>
+#include <unordered_set>
 
 bool DepGraph::add_node(const std::string& name) {
     // TODO
@@ -25,7 +27,9 @@ bool DepGraph::add_edge(const std::string& from, const std::string& to) {
         if (r == to) {return false;} // existing edge found
     }
     requires_.at(from).push_back(to); // append the edge to adjacency list
-    required_by_.at(from).push_back(to);
+    if (requires_.find(to) != requires_.end()) { // only if node exists
+        required_by_.at(to).push_back(from);     // append REVERSED edge to list used by BFS
+    }
     return true;
 }
 
@@ -91,8 +95,31 @@ std::vector<std::string> DepGraph::dependents(const std::string& name) const {
     //    name alone loses the nearest-first order.
     //  * std::queue<std::pair<std::string, int>> (node, distance) works, or
     //    process one level (a vector) at a time.
-    (void)name;
-    return {};
+    std::queue<std::pair<int, std::string>> nodeQueue;
+    std::unordered_set<std::string> discovered;
+    std::pair<int, std::string> currV; // distance is first so that sort follows (distance, name) sort
+    std::vector<std::pair<int, std::string>> out;
+
+    nodeQueue.push(std::pair<int, std::string>{0, name});
+    discovered.insert(name);
+
+    while (!nodeQueue.empty()) {
+        currV = nodeQueue.front();
+        nodeQueue.pop();
+        if (currV.first != 0) { // don't include the first node (with distance 0)
+            out.push_back(currV);
+        }
+        for (const std::string& adjV : required_by_.at(currV.second)) {
+            if (discovered.find(adjV) == discovered.end()) {
+                nodeQueue.push(std::pair<int, std::string>{currV.first + 1, adjV});
+                discovered.insert(adjV);
+            }
+        }
+    }
+    std::sort(out.begin(), out.end());
+    std::vector<std::string> out2;
+    for (std::pair<int, std::string>& s : out) {out2.push_back(s.second);}
+    return out2;
 }
 
 bool DepGraph::dfs(const std::string &node, std::unordered_map<std::string, Color> &color,
