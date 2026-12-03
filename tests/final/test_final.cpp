@@ -43,8 +43,12 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <cstddef>
+#include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <random>
+
 
 // =========================================================================
 // Memory — 4 examples
@@ -171,12 +175,10 @@ TEST(graph_order_and_cycle_message) {
     std::string error;
     REQUIRE(g.order_from("a", &order, &error));
     CHECK_EQ(order, (std::vector<std::string>{"d", "b", "c", "a"}));
-    std::cout << error << std::endl;
 
     g.add_edge("c", "a");   // now a -> c -> a is a cycle
     CHECK(!g.order_from("a", &order, &error));
     CHECK_EQ(error, std::string("cycle: a -> c -> a"));
-    std::cout << error << std::endl;
 }
 
 // Example 8 (index): rank by number of distinct query words; ties go to the
@@ -215,8 +217,17 @@ TEST(heap_sort) {
     for (unsigned long i = 0; i < 100000; i++) {
         v.push_back(std::rand());
     }
+    const auto start = std::chrono::steady_clock::now();
     top_k(v, 10);
+    const auto end = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff = end - start;
+    std::cout << "top_k time (100000 items): " << diff.count() << std::endl;
+
+    const auto start2 = std::chrono::steady_clock::now();
     std::sort(v.begin(), v.end());
+    const auto end2 = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff2 = end2 - start2;
+    std::cout << "std::sort time (100000 items): " << diff2.count() << std::endl;
 }
 
 TEST(lru_get_refreshes_recency) {
@@ -446,7 +457,6 @@ TEST(graph_chain) {
     std::string error;
     REQUIRE(g.order_from("a", &order, &error));
     CHECK_EQ(order, (std::vector<std::string>{"d", "c", "b", "a"}));
-    std::cout << error << std::endl;
 }
 
 TEST(graph_self_loop) {
@@ -510,6 +520,100 @@ TEST(graph_dependents_in_order) {
     g.add_edge("d", "f");
     g.add_edge("d", "e");
     CHECK_EQ(g.dependents("e"), std::vector<std::string>({"d", "b", "a", "g", "c"}));
+}
+
+TEST(index_postings_once_per_document) {
+    SkillIndex ix;
+    ix.add(0, "format numbers and dates with numbers");
+    ix.add(1, "csv report with table and numbers");
+    ix.add(2, "table format");
+    ix.add(3, "unrelated");
+    CHECK_EQ(*ix.postings("numbers"), (std::vector<std::size_t>{0, 1}));
+}
+
+TEST(index_benchmark_against_linear_sort) {
+    // list of random words from which documents are constructed
+    // "data" has a higher probability of showing up since it appears twice
+    // each document contains a random number of words too (around 20)
+    SkillIndex ix;
+    std::vector<std::string> docs;
+    std::vector<std::string> words = {
+        "numbers", "csv", "alphabetical", "sort",
+        "parse", "data", "data", "organize",
+        "notes", "to-do", "list", "construct"
+    };
+    // generate 100 random documents
+    for (std::size_t i = 0; i < 100; i++) {
+        std::string s;
+        std::size_t randLen = rand() % 200; // max length 20
+        for (std::size_t j = 0; j < randLen; j++) {
+            std::size_t randIndex = rand() % words.size();
+            s.append(words.at(randIndex) + " ");
+        }
+        docs.push_back(s);
+        ix.add(i, s);
+    }
+    const auto start = std::chrono::steady_clock::now();
+    linear_search(docs, "sort data", 5);
+    const auto end = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff = end - start;
+    std::cout << "linear search (100 random docs): " << diff.count() << std::endl;
+
+    const auto start2 = std::chrono::steady_clock::now();
+    auto d = ix.search("sort data", 5);
+    const auto end2 = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff2 = end2 - start2;
+    std::cout << "skill index search (100 random docs): " << diff2.count() << std::endl;
+
+    // generate 1000 random documents
+    SkillIndex ix2;
+    std::vector<std::string> docs2;
+    for (std::size_t i = 0; i < 1000; i++) {
+        std::string s;
+        std::size_t randLen = rand() % 200; // max length 20
+        for (std::size_t j = 0; j < randLen; j++) {
+            std::size_t randIndex = rand() % words.size();
+            s.append(words.at(randIndex) + " ");
+        }
+        docs2.push_back(s);
+        ix2.add(i, s);
+    }
+    const auto start3 = std::chrono::steady_clock::now();
+    linear_search(docs2, "sort data", 5);
+    const auto end3 = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff3 = end3 - start3;
+    std::cout << "linear search (1000 random docs): " << diff3.count() << std::endl;
+
+    const auto start4 = std::chrono::steady_clock::now();
+    auto d2 = ix2.search("sort data", 5);
+    const auto end4 = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff4 = end4 - start4;
+    std::cout << "skill index search (1000 random docs): " << diff4.count() << std::endl;
+
+    // generate 5000 random documents
+    SkillIndex ix3;
+    std::vector<std::string> docs3;
+    for (std::size_t i = 0; i < 5000; i++) {
+        std::string s;
+        std::size_t randLen = rand() % 200; // max length 20
+        for (std::size_t j = 0; j < randLen; j++) {
+            std::size_t randIndex = rand() % words.size();
+            s.append(words.at(randIndex) + " ");
+        }
+        docs3.push_back(s);
+        ix3.add(i, s);
+    }
+    const auto start5 = std::chrono::steady_clock::now();
+    linear_search(docs3, "sort data", 5);
+    const auto end5 = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff5 = end5 - start5;
+    std::cout << "linear search (5000 random docs): " << diff5.count() << std::endl;
+
+    const auto start6 = std::chrono::steady_clock::now();
+    auto d3 = ix3.search("sort data", 5);
+    const auto end6 = std::chrono::steady_clock::now();
+    const std::chrono::duration<double> diff6 = end6 - start6;
+    std::cout << "skill index search (5000 random docs): " << diff6.count() << std::endl;
 }
 
 int main(int argc, char** argv) { return mt::run_all(argc, argv); }
