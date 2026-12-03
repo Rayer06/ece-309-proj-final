@@ -63,11 +63,13 @@ ContextPlan select_context(const std::vector<ContextItem>& items,
             cp.over_budget = true;
         }
         return cp;
+    } else {
+        ContextPlan cp;
+        for (std::size_t i = 0; i < items.size(); i++) {
+            cp.keep.push_back(i);
+        }
+        cp.total_tokens = totalTokens;
+        cp.over_budget = false;
+        return cp;
     }
-
-
-    (void)items;
-    (void)budget;
-    (void)keep_recent;
-    return {};
 }
