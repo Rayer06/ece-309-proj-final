@@ -5,14 +5,13 @@
 #include <utility>
 
 AllowlistPolicy::AllowlistPolicy(const std::vector<std::string>& programs) {
-    // TODO: copy the names into programs_ (an std::unordered_set).
+    // copy the names into programs_ (an std::unordered_set).
     // Clue: sets use insert(x), not push_back(x). One-liner: in the member
     // initializer list,  programs_(programs.begin(), programs.end()).
     programs_.insert(programs.begin(), programs.end());
 }
 
 Decision AllowlistPolicy::evaluate(const CommandRequest& req) {
-    // TODO
     // Clue: test membership with  programs_.count(x) > 0  or
     // programs_.find(x) != programs_.end().  (contains() is C++20; this
     // project is C++17.)  Build results with Decision::allow(reason, name())
@@ -30,7 +29,7 @@ ArgumentPatternPolicy::ArgumentPatternPolicy(std::vector<std::string> patterns)
     : patterns_(std::move(patterns)) {}
 
 Decision ArgumentPatternPolicy::evaluate(const CommandRequest& req) {
-    // TODO: search req.command_line() for each pattern.
+    // search req.command_line() for each pattern.
     // Clue: std::string::find returns std::string::npos when it finds
     // nothing, NOT 0 or false. "if (line.find(p))" is true for almost
     // everything. Compare with npos.
@@ -44,12 +43,11 @@ Decision ArgumentPatternPolicy::evaluate(const CommandRequest& req) {
 }
 
 ConfirmPolicy::ConfirmPolicy(const std::vector<std::string>& programs) {
-    // TODO
     programs_.insert(programs.begin(), programs.end());
 }
 
 Decision ConfirmPolicy::evaluate(const CommandRequest& req) {
-    // TODO: Decision::ask(...) for listed programs, Decision::allow(...) otherwise.
+    // Decision::ask(...) for listed programs, Decision::allow(...) otherwise.
     if (programs_.find(req.program) != programs_.end()) {
         return Decision::ask("\'" + req.program + "\'" + " requires your permission to continue", name());
     }
@@ -60,7 +58,7 @@ RateLimitPolicy::RateLimitPolicy(std::size_t max_commands, double window_seconds
     : max_(max_commands), window_(window_seconds), clock_(clock) {}
 
 Decision RateLimitPolicy::evaluate(const CommandRequest& req) {
-    // TODO: drop timestamps that left the window, then decide.
+    // drop timestamps that left the window, then decide.
     // Clues, in order:
     //  1. now = clock_.now_seconds().
     //  2. While the queue is NOT empty and its front timestamp has left the
@@ -78,6 +76,7 @@ Decision RateLimitPolicy::evaluate(const CommandRequest& req) {
         return Decision::deny("too many commands (Limited to " + std::to_string(max_) + " per " + std::to_string(window_) + " seconds)", name());
     }
     times_.push(now);
+    (void)req;
     return Decision::allow("command rate limit not reached", name());
 }
 

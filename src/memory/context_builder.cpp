@@ -5,7 +5,7 @@
 
 ContextPlan select_context(const std::vector<ContextItem>& items,
                            std::size_t budget, std::size_t keep_recent) {
-    // TODO: total the tokens; if they fit, keep everything. Otherwise push
+    // total the tokens; if they fit, keep everything. Otherwise push
     // every unprotected item onto a MinHeap keyed on (drop_rank(role), index)
     // and pop/drop until the total fits or the heap is empty.
     //

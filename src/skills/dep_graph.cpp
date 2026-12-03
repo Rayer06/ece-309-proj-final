@@ -7,7 +7,6 @@
 #include <unordered_set>
 
 bool DepGraph::add_node(const std::string& name) {
-    // TODO
     if (requires_.find(name) != requires_.end()) { // it already exists
         return false;
     }
@@ -34,7 +33,6 @@ bool DepGraph::add_edge(const std::string& from, const std::string& to) {
 }
 
 bool DepGraph::has_node(const std::string& name) const {
-    // TODO
     if (requires_.find(name) == requires_.end()) {
         return false;
     }
@@ -46,7 +44,7 @@ std::size_t DepGraph::node_count() const noexcept {
 }
 
 const std::vector<std::string>& DepGraph::requirements(const std::string& name) const {
-    // TODO: return the stored list; for an unknown name return a reference
+    // return the stored list; for an unknown name return a reference
     // to an empty vector that outlives the call (e.g. a function-local
     // static const).
     static const std::vector<std::string> kNone;
@@ -56,7 +54,7 @@ const std::vector<std::string>& DepGraph::requirements(const std::string& name) 
 
 bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out,
                           std::string* error) const {
-    // TODO: DFS with three colors (white / gray = on the current path /
+    // DFS with three colors (white / gray = on the current path /
     // black = finished). Spec §6.2 gives the exact error strings, and
     // Appendix D traces the diamond.
     // Clues:
@@ -86,7 +84,7 @@ bool DepGraph::order_from(const std::string& root, std::vector<std::string>* out
 }
 
 std::vector<std::string> DepGraph::dependents(const std::string& name) const {
-    // TODO: BFS over the reversed edges.
+    // BFS over the reversed edges.
     // Clues:
     //  * Mark `name` itself as seen before you start, so a cycle can't add
     //    it to the result.

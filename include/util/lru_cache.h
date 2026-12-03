@@ -49,7 +49,6 @@ public:
     //      pointer to its value (valid until the next put/erase/clear).
     // Miss: counts a miss and returns nullptr.
     const Value* get(const Key& key) {
-        // TODO
         // Clue: look keys up with  auto it = map_.find(key);  and compare
         // with map_.end(). Do NOT use map_[key] to look up: on a miss it
         // INSERTS the key (with a nullptr node), size() grows, and a later
@@ -70,7 +69,6 @@ public:
     //   (counting one eviction), then inserts the new entry as most recently
     //   used. With capacity 0, does nothing.
     void put(const Key& key, Value value) {
-        // TODO
         // Clue (eviction): victim = tail_; unlink it; erase victim->key from
         // the map; THEN delete victim. Reading victim->key after delete is a
         // heap-use-after-free (ASan may show it as a SEGV inside hashtable
@@ -98,7 +96,6 @@ public:
 
     // True if the key is cached. Does NOT change recency or stats.
     bool contains(const Key& key) const {
-        // TODO
         // Clue: this function is const, so map_[key] does not even compile
         // ("discards qualifiers"). Use map_.find(key) != map_.end() or
         // map_.count(key).
@@ -111,7 +108,6 @@ public:
 
     // Removes the key if present (not an eviction). Returns whether it was.
     bool erase(const Key& key) {
-        // TODO
         auto it = map_.find(key);
         if (it != map_.end()) {
             Node* victim = map_.at(key);
@@ -125,7 +121,7 @@ public:
 
     // Removes every entry. Stats are kept.
     void clear() {
-        // TODO: delete every node, empty the map, reset head_/tail_.
+        // delete every node, empty the map, reset head_/tail_.
         // Clue: save n->next in a local BEFORE  delete n;  a loop like
         //   for (Node* n = head_; n; n = n->next) delete n;
         // reads n->next from freed memory.

@@ -5,7 +5,6 @@
 #include "util/text.h"
 
 void SkillIndex::add(std::size_t doc_id, std::string_view text) {
-    // TODO
     // Clue: use unique_tokens(text), not tokenize(text): a word that appears
     // twice in one document must post its doc_id only once.
     for (const std::string& word : unique_tokens(text)) {
@@ -18,7 +17,6 @@ void SkillIndex::add(std::size_t doc_id, std::string_view text) {
 }
 
 const std::vector<std::size_t>* SkillIndex::postings(std::string_view word) const {
-    // TODO
     // Clue: the map's keys are std::string, so find(word) with a
     // string_view does not compile in C++17: use find(std::string(word)).
     // Return the address of the vector inside the map (&it->second).
@@ -30,12 +28,11 @@ const std::vector<std::size_t>* SkillIndex::postings(std::string_view word) cons
 }
 
 std::size_t SkillIndex::word_count() const noexcept {
-    // TODO
     return postings_.size();
 }
 
 std::vector<std::size_t> SkillIndex::search(std::string_view query, std::size_t k) const {
-    // TODO: score documents using only the posting lists of the query's
+    // score documents using only the posting lists of the query's
     // words, then rank with top_k().
     // Clues:
     //  * Count with  std::unordered_map<std::size_t, std::size_t> score;
